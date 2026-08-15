@@ -2,21 +2,23 @@
 
 **Download:** [Product-vs-SaaS.pptx](./Product-vs-SaaS.pptx)
 
-Open in Microsoft PowerPoint, Google Slides, or Keynote. Widescreen 16:9, 10 slides, ~10 minutes.
+Widescreen 16:9 · 10 slides · ~10 minutes  
+Open in PowerPoint, Google Slides, or Keynote. Speaker notes are in the file (View → Notes).
 
-Speaker notes are in the PowerPoint file (View → Notes). A printable script is in [`SPEAKER-NOTES.md`](./SPEAKER-NOTES.md).
+**Title:** Product vs SaaS: Two Different Ways of Building Software  
+**Subtitle:** What Changes When a Product Company Starts Building for Customers
 
 ## Slide map
 
-1. Title and audience
-2. Why now — product company → product + SaaS
-3. Comparison table of the two models
-4. How priorities change
-5. Engineering: configure, don’t fork
-6. QA, design, content, marketing examples
-7. Customization vs productization
-8. How a client requirement becomes a product capability
-9. Department playbook and guardrails
-10. Principles, next 30 days, discussion
+1. Two different worlds
+2. Why we are expanding into SaaS
+3. Who defines what we build
+4. Different priorities, same quality
+5. What this means for development
+6. What this means for QA, design & content
+7. What this means for marketing & PM
+8. Customization vs productization
+9. Learn from SaaS to improve our products
+10. One company. Two business models. One standard.
 
-To regenerate the deck after edits: `python3 build_pptx.py`
+To regenerate: `python3 build_pptx.py`

@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Build the Product vs SaaS internal briefing as a 16:9 PowerPoint file."""
+"""Product vs SaaS — 10-slide internal briefing (16:9 PowerPoint)."""
 
+from lxml import etree
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.oxml.ns import nsmap, qn
 from pptx.oxml import parse_xml
-from pptx.util import Emu, Inches, Pt
-from lxml import etree
+from pptx.oxml.ns import qn
+from pptx.util import Inches, Pt
 
-# --- palette ---
 NAVY = RGBColor(0x0C, 0x1B, 0x33)
 NAVY2 = RGBColor(0x16, 0x30, 0x50)
 TEAL = RGBColor(0x12, 0x99, 0x8D)
@@ -18,107 +17,101 @@ TEAL_D = RGBColor(0x0C, 0x6F, 0x67)
 TEAL_S = RGBColor(0xE5, 0xF6, 0xF3)
 AMBER = RGBColor(0xC9, 0x84, 0x2A)
 AMBER_S = RGBColor(0xFB, 0xF1, 0xDE)
-CORAL = RGBColor(0xC4, 0x5C, 0x4A)
-CORAL_S = RGBColor(0xFB, 0xEC, 0xEA)
-SAND = RGBColor(0xF4, 0xEF, 0xE6)
+SAND = RGBColor(0xF3, 0xF0, 0xE8)
 PAPER = RGBColor(0xFF, 0xFD, 0xF9)
 INK = RGBColor(0x14, 0x20, 0x33)
 MUTED = RGBColor(0x5B, 0x6B, 0x7C)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-LINE = RGBColor(0xD9, 0xE0, 0xE8)
+LINE = RGBColor(0xD8, 0xDF, 0xE7)
 CREAM = RGBColor(0xF4, 0xEF, 0xE6)
 MINT = RGBColor(0x7E, 0xE0, 0xD4)
+SOFT = RGBColor(0x1A, 0x2F, 0x4A)
 
-W = Inches(13.333)
-H = Inches(7.5)
-SLIDE_W = 13.333
-SLIDE_H = 7.5
+SW, SH = 13.333, 7.5
 
 
-def set_run(run, size, color, bold=False, name="Calibri", italic=False):
+def set_run(run, size, color, bold=False, name="Calibri"):
     run.font.size = Pt(size)
     run.font.color.rgb = color
     run.font.bold = bold
-    run.font.italic = italic
     run.font.name = name
     rPr = run._r.get_or_add_rPr()
-    latin = rPr.find(qn("a:latin"))
-    if latin is None:
-        latin = etree.SubElement(rPr, qn("a:latin"))
-    latin.set("typeface", name)
-    ea = rPr.find(qn("a:ea"))
-    if ea is None:
-        ea = etree.SubElement(rPr, qn("a:ea"))
-    ea.set("typeface", name)
+    for tag, face in (("a:latin", name), ("a:ea", name), ("a:cs", name)):
+        el = rPr.find(qn(tag))
+        if el is None:
+            el = etree.SubElement(rPr, qn(tag))
+        el.set("typeface", face)
 
 
-def _fill(shape, color):
+def fill(shape, color, line=None, pt=1.15):
     shape.fill.solid()
     shape.fill.fore_color.rgb = color
-    shape.line.fill.background()
-
-
-def _fill_line(shape, fill, line_color=None, line_pt=1):
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = fill
-    if line_color is None:
+    shape.shadow.inherit = False
+    if line is None:
         shape.line.fill.background()
     else:
-        shape.line.color.rgb = line_color
-        shape.line.width = Pt(line_pt)
+        shape.line.color.rgb = line
+        shape.line.width = Pt(pt)
 
 
-def rect(slide, l, t, w, h, color):
-    s = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(l), Inches(t), Inches(w), Inches(h))
-    _fill(s, color)
-    s.shadow.inherit = False
-    return s
+def rect(s, l, t, w, h, color):
+    sh = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(l), Inches(t), Inches(w), Inches(h))
+    fill(sh, color)
+    return sh
 
 
-def rrect(slide, l, t, w, h, color, line=None, radius=0.08):
-    s = slide.shapes.add_shape(
-        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(l), Inches(t), Inches(w), Inches(h)
-    )
-    _fill_line(s, color, line, 1.25)
+def rrect(s, l, t, w, h, color, line=None, rad=0.07):
+    sh = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(l), Inches(t), Inches(w), Inches(h))
+    fill(sh, color, line)
     try:
-        s.adjustments[0] = radius
+        sh.adjustments[0] = rad
     except Exception:
         pass
-    s.shadow.inherit = False
-    return s
+    return sh
 
 
-def tb(slide, l, t, w, h, text, size, color, bold=False, name="Calibri", align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, italic=False):
-    box = slide.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
+def arrow_r(s, l, t, w=0.32, h=0.22, color=TEAL):
+    sh = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(l), Inches(t), Inches(w), Inches(h))
+    fill(sh, color)
+    return sh
+
+
+def arrow_d(s, l, t, w=0.22, h=0.22, color=TEAL):
+    sh = s.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(l), Inches(t), Inches(w), Inches(h))
+    fill(sh, color)
+    return sh
+
+
+def tb(s, l, t, w, h, text, size, color, bold=False, name="Calibri",
+       align=PP_ALIGN.LEFT, anchor="t"):
+    box = s.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
-    tf.auto_size = None
     try:
-        tf._txBody.bodyPr.set("anchor", {MSO_ANCHOR.TOP: "t", MSO_ANCHOR.MIDDLE: "ctr", MSO_ANCHOR.BOTTOM: "b"}[anchor])
+        tf._txBody.bodyPr.set("anchor", anchor)
     except Exception:
         pass
     p = tf.paragraphs[0]
     p.alignment = align
     run = p.add_run()
     run.text = text
-    set_run(run, size, color, bold, name, italic)
+    set_run(run, size, color, bold, name)
     return box
 
 
-def tb_multi(slide, l, t, w, h, lines, anchor=MSO_ANCHOR.TOP):
-    """lines: list of (text, size, color, bold, name, space_after_pt, align)"""
-    box = slide.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
+def lines(s, l, t, w, h, items, anchor="t"):
+    box = s.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
     try:
-        tf._txBody.bodyPr.set("anchor", {MSO_ANCHOR.TOP: "t", MSO_ANCHOR.MIDDLE: "ctr", MSO_ANCHOR.BOTTOM: "b"}[anchor])
+        tf._txBody.bodyPr.set("anchor", anchor)
     except Exception:
         pass
-    for i, item in enumerate(lines):
-        text, size, color, bold = item[0], item[1], item[2], item[3]
-        name = item[4] if len(item) > 4 else "Calibri"
-        after = item[5] if len(item) > 5 else 6
-        align = item[6] if len(item) > 6 else PP_ALIGN.LEFT
+    for i, it in enumerate(items):
+        text, size, color, bold = it[0], it[1], it[2], it[3]
+        name = it[4] if len(it) > 4 else "Calibri"
+        after = it[5] if len(it) > 5 else 4
+        align = it[6] if len(it) > 6 else PP_ALIGN.LEFT
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         p.space_after = Pt(after)
@@ -128,39 +121,43 @@ def tb_multi(slide, l, t, w, h, lines, anchor=MSO_ANCHOR.TOP):
     return box
 
 
-def bullets(slide, l, t, w, h, items, size=14, color=MUTED, bullet_color=TEAL):
-    box = slide.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
+def bullets(s, l, t, w, h, items, size=13, color=MUTED, after=6):
+    box = s.shapes.add_textbox(Inches(l), Inches(t), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
     for i, item in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.space_after = Pt(8)
-        p.level = 0
+        p.space_after = Pt(after)
         run = p.add_run()
-        run.text = "●  " + item
-        set_run(run, size, color, False, "Calibri")
+        run.text = "●   " + item
+        set_run(run, size, color, False)
     return box
 
 
-def footer(slide, n, dark=False):
-    color = RGBColor(0x9B, 0xB0, 0xC4) if dark else MUTED
-    tb(slide, 0.55, 7.18, 8.5, 0.24, "Product vs SaaS  ·  Internal briefing", 11, color)
-    tb(slide, 11.4, 7.18, 1.4, 0.24, f"{n}  /  10", 11, color, align=PP_ALIGN.RIGHT)
+def kicker(s, text, dark=False, y=0.28):
+    rect(s, 0.55, y + 0.08, 0.26, 0.07, MINT if dark else TEAL)
+    tb(s, 0.92, y, 11.6, 0.28, text.upper(), 11, MINT if dark else TEAL_D, True)
 
 
-def kicker(slide, text, y=0.32, dark=False):
-    bar = rect(slide, 0.55, y + 0.07, 0.28, 0.07, MINT if dark else TEAL)
-    tb(slide, 0.95, y, 11.5, 0.28, text.upper(), 11, MINT if dark else TEAL_D, True)
+def heading(s, text, dark=False, y=0.52, size=26, w=12.2):
+    tb(s, 0.55, y, w, 0.7, text, size, WHITE if dark else NAVY, True, "Georgia")
 
 
-def title(slide, text, y=0.58, dark=False, size=28, w=12.2):
-    tb(slide, 0.55, y, w, 0.85, text, size, WHITE if dark else NAVY, True, "Georgia")
+def footer(s, n, dark=False):
+    c = RGBColor(0x9B, 0xB0, 0xC4) if dark else MUTED
+    tb(s, 0.55, 7.18, 9.2, 0.22, "Product vs SaaS  ·  Internal briefing", 11, c)
+    tb(s, 11.35, 7.18, 1.45, 0.22, f"{n}  /  10", 11, c, align=PP_ALIGN.RIGHT)
 
 
-def add_table(slide, l, t, w, h, rows, col_widths, header_fills, header_colors):
-    table_shape = slide.shapes.add_table(len(rows), len(rows[0]), Inches(l), Inches(t), Inches(w), Inches(h))
-    table = table_shape.table
-    for i, cw in enumerate(col_widths):
+def bar(s, l, t, w, h, fill_c, text, size=14, tc=CREAM, bold=True):
+    rrect(s, l, t, w, h, fill_c, rad=0.05)
+    tb(s, l + 0.22, t + 0.12, w - 0.44, h - 0.18, text, size, tc, bold, anchor="ctr")
+
+
+def add_table(s, l, t, w, h, rows, widths, head_fills, head_colors):
+    shp = s.shapes.add_table(len(rows), len(rows[0]), Inches(l), Inches(t), Inches(w), Inches(h))
+    table = shp.table
+    for i, cw in enumerate(widths):
         table.columns[i].width = Inches(cw)
     for r, row in enumerate(rows):
         for c, val in enumerate(row):
@@ -170,379 +167,398 @@ def add_table(slide, l, t, w, h, rows, col_widths, header_fills, header_colors):
             p.alignment = PP_ALIGN.LEFT
             run = p.add_run()
             run.text = val
-            is_header = r == 0
-            is_label = c == 0 and r > 0
-            if is_header:
-                set_run(run, 11, header_colors[c], True, "Calibri")
+            header = r == 0
+            label = c == 0 and r > 0
+            if header:
+                set_run(run, 12, head_colors[c], True)
                 cell.fill.solid()
-                cell.fill.fore_color.rgb = header_fills[c]
+                cell.fill.fore_color.rgb = head_fills[c]
             else:
-                set_run(run, 13, NAVY if is_label else INK, is_label, "Calibri")
+                set_run(run, 13, NAVY if label else INK, label)
                 cell.fill.solid()
-                cell.fill.fore_color.rgb = PAPER if r % 2 else RGBColor(0xF7, 0xF4, 0xEE)
+                cell.fill.fore_color.rgb = PAPER if r % 2 else RGBColor(0xF6, 0xF3, 0xEC)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            # margins
             for el in cell._tc.iter():
                 if el.tag == qn("a:tcPr"):
                     el.set("marL", str(int(Inches(0.12))))
-                    el.set("marR", str(int(Inches(0.12))))
-                    el.set("marT", str(int(Inches(0.08))))
-                    el.set("marB", str(int(Inches(0.08))))
-    # remove table borders visually by setting thin line
-    tbl = table._tbl
-    tblPr = tbl.find(qn("a:tblPr"))
+                    el.set("marR", str(int(Inches(0.10))))
+                    el.set("marT", str(int(Inches(0.06))))
+                    el.set("marB", str(int(Inches(0.06))))
+    tblPr = table._tbl.find(qn("a:tblPr"))
     if tblPr is None:
-        tblPr = etree.SubElement(tbl, qn("a:tblPr"))
-    borders = """
-    <a:tblBorders xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-      <a:left w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:left>
-      <a:right w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:right>
-      <a:top w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:top>
-      <a:bottom w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:bottom>
-      <a:insideH w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:insideH>
-      <a:insideV w="6350" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="D9E0E8"/></a:solidFill><a:prstDash val="solid"/></a:insideV>
-    </a:tblBorders>
-    """
-    existing = tblPr.find(qn("a:tblBorders"))
-    if existing is not None:
-        tblPr.remove(existing)
-    tblPr.append(parse_xml(borders))
-    return table_shape
+        tblPr = etree.SubElement(table._tbl, qn("a:tblPr"))
+    old = tblPr.find(qn("a:tblBorders"))
+    if old is not None:
+        tblPr.remove(old)
+    tblPr.append(parse_xml(
+        '<a:tblBorders xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        + "".join(
+            f'<{tag} w="6350" cap="flat" cmpd="sng" algn="ctr">'
+            '<a:solidFill><a:srgbClr val="D8DFE7"/></a:solidFill><a:prstDash val="solid"/>'
+            f"</{tag}>"
+            for tag in ("a:left", "a:right", "a:top", "a:bottom", "a:insideH", "a:insideV")
+        )
+        + "</a:tblBorders>"
+    ))
+    return shp
 
 
-def chip(slide, l, t, w, text):
-    rrect(slide, l, t, w, 0.38, RGBColor(0x1A, 0x33, 0x52), RGBColor(0x3A, 0x58, 0x78), 0.5)
-    tb(slide, l, t + 0.04, w, 0.32, text, 12, CREAM, False, align=PP_ALIGN.CENTER)
+def notes(slide, text):
+    slide.notes_slide.notes_text_frame.text = text
+
+
+def slide_bg(s, dark=False):
+    rect(s, 0, 0, SW, SH, NAVY if dark else SAND)
+    rect(s, 0, 0, SW, 0.07, TEAL)
 
 
 def build():
     prs = Presentation()
-    prs.slide_width = W
-    prs.slide_height = H
+    prs.slide_width = Inches(SW)
+    prs.slide_height = Inches(SH)
     blank = prs.slide_layouts[6]
 
-    # ========== SLIDE 1 ==========
+    # ------------------------------------------------------------------ 1
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, NAVY)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "Internal strategy briefing  ·  10 minutes", 0.42, dark=True)
-    tb(s, 0.55, 1.35, 12.2, 1.15, "Product vs SaaS", 54, WHITE, True, "Georgia")
-    tb(s, 0.55, 2.5, 12.2, 0.5, "Two different ways of building software", 24, RGBColor(0xD7, 0xE3, 0xEE))
-    tb(
-        s, 0.55, 3.2, 11.4, 1.05,
-        "We are a product company expanding into SaaS and client software. Same craft. Different constraints. The goal is to deliver for clients without fragmenting the product.",
-        16, RGBColor(0xC9, 0xD4, 0xE0),
-    )
-    labels = ["Engineering", "QA", "UI / UX", "Content", "Marketing", "Management"]
-    widths = [1.55, 0.85, 1.2, 1.25, 1.4, 1.55]
-    x = 0.55
-    for lab, w in zip(labels, widths):
-        chip(s, x, 4.55, w, lab)
-        x += w + 0.14
-    tb(s, 0.55, 6.55, 10, 0.35, "From product company  →  product + SaaS company", 15, RGBColor(0x9B, 0xB0, 0xC4))
+    slide_bg(s, dark=True)
+    kicker(s, "Internal briefing  ·  10 minutes", dark=True)
+    heading(s, "Product vs SaaS: two different worlds", True, 0.52, 28)
+    tb(s, 0.55, 1.22, 12.2, 0.4,
+       "We are moving from being primarily a product company toward a company that operates both product and SaaS / client projects.",
+       15, RGBColor(0xC9, 0xD4, 0xE0))
+
+    rrect(s, 0.55, 1.8, 5.7, 4.15, SOFT, RGBColor(0x2A, 0x48, 0x68), 0.05)
+    rect(s, 0.55, 1.8, 5.7, 0.08, TEAL)
+    tb(s, 0.8, 2.02, 5.2, 0.28, "PRODUCT", 12, MINT, True)
+    tb(s, 0.8, 2.32, 5.2, 0.4, "Build once  →  Serve many", 20, WHITE, True, "Georgia")
+    bullets(s, 0.8, 2.85, 5.2, 2.8, [
+        "Product vision and product roadmap",
+        "Multiple users and customers",
+        "Long-term evolution",
+        "Continuous improvement",
+    ], 15, RGBColor(0xD5, 0xDE, 0xE8), 10)
+
+    rrect(s, 7.1, 1.8, 5.7, 4.15, SOFT, RGBColor(0x2A, 0x48, 0x68), 0.05)
+    rect(s, 7.1, 1.8, 5.7, 0.08, AMBER)
+    tb(s, 7.35, 2.02, 5.2, 0.28, "SAAS  /  CLIENT PROJECT", 12, AMBER, True)
+    tb(s, 7.35, 2.32, 5.2, 0.55, "Understand one business  →  Build a solution  →  Deliver value", 18, WHITE, True, "Georgia")
+    bullets(s, 7.35, 3.0, 5.2, 2.6, [
+        "Customer requirements and agreed scope",
+        "Customer-specific workflows",
+        "Project timelines",
+        "Customer feedback and acceptance",
+    ], 15, RGBColor(0xD5, 0xDE, 0xE8), 10)
+
+    bar(s, 0.55, 6.15, 12.25, 0.78, RGBColor(0x0A, 0x16, 0x2A),
+        "Both are software.  The way we think, prioritize, plan, and deliver can be different.", 16, CREAM)
     footer(s, 1, dark=True)
+    notes(s, "45–60s. Open as a company conversation, not a process lecture. We are expanding into SaaS and client work — not replacing product. Walk the two sides: build once/serve many vs understand one business and deliver. Close on the key line: both are software; thinking and delivery can differ. Neither model is better.")
 
-    # ========== SLIDE 2 ==========
+    # ------------------------------------------------------------------ 2
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "Why this conversation now")
-    title(s, "Same company. Two operating systems.", 0.58, size=28)
-    tb(s, 0.55, 1.35, 12.0, 0.4, "We are not replacing product work. We are adding a second way of committing, building, and measuring success.", 15, MUTED)
+    slide_bg(s)
+    kicker(s, "Why this expansion")
+    heading(s, "Why are we expanding into SaaS?", y=0.52, size=28)
+    tb(s, 0.55, 1.22, 12.2, 0.35, "SaaS should not replace our product mindset. It should strengthen our ability to solve real customer problems.", 15, MUTED)
 
-    rrect(s, 0.55, 1.9, 5.55, 2.35, PAPER, LINE, 0.06)
-    rect(s, 0.55, 1.9, 5.55, 0.1, TEAL)
-    tb(s, 0.8, 2.12, 5.1, 0.25, "WHERE WE ARE STRONG", 11, TEAL_D, True)
-    tb(s, 0.8, 2.4, 5.1, 0.4, "Product company", 20, NAVY, True, "Georgia")
-    tb(s, 0.8, 2.9, 5.05, 1.1, "We decide the roadmap. We build for a market. Success is adoption, retention, and a platform that compounds.", 14, MUTED)
+    rrect(s, 0.55, 1.7, 5.7, 3.55, PAPER, LINE, 0.05)
+    rect(s, 0.55, 1.7, 5.7, 0.08, TEAL)
+    tb(s, 0.8, 1.92, 5.2, 0.35, "Product business gives us", 16, NAVY, True, "Georgia")
+    bullets(s, 0.8, 2.4, 5.2, 2.6, [
+        "Reusable technology",
+        "Engineering expertise and product experience",
+        "Domain knowledge",
+        "Established development processes",
+    ], 15, INK, 8)
 
-    # arrow
-    arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(6.25), Inches(2.85), Inches(0.85), Inches(0.38))
-    _fill(arr, TEAL)
-    arr.shadow.inherit = False
+    rrect(s, 7.1, 1.7, 5.7, 3.55, PAPER, LINE, 0.05)
+    rect(s, 7.1, 1.7, 5.7, 0.08, AMBER)
+    tb(s, 7.35, 1.92, 5.2, 0.35, "SaaS / client work gives us", 16, NAVY, True, "Georgia")
+    bullets(s, 7.35, 2.4, 5.2, 2.6, [
+        "Direct exposure to real business problems",
+        "Customer relationships and new revenue",
+        "Industry knowledge and idea validation",
+        "Opportunities to create reusable solutions",
+    ], 15, INK, 8)
 
-    rrect(s, 7.25, 1.9, 5.55, 2.35, PAPER, LINE, 0.06)
-    rect(s, 7.25, 1.9, 5.55, 0.1, AMBER)
-    tb(s, 7.5, 2.12, 5.1, 0.25, "WHERE WE ARE EXPANDING", 11, AMBER, True)
-    tb(s, 7.5, 2.4, 5.1, 0.4, "Product + client SaaS", 20, NAVY, True, "Georgia")
-    tb(s, 7.5, 2.9, 5.05, 1.1, "We still own a product — and we also deliver under contracts, dates, and acceptance criteria.", 14, MUTED)
-
-    cards = [
-        ("Keep", "Product taste, architecture discipline, one coherent user experience."),
-        ("Add", "Change control, tenant isolation, UAT, SLAs, and sales-to-delivery handoff."),
-        ("Avoid", "Becoming a services shop that rebuilds a new product for every logo."),
-    ]
-    for i, (h, body) in enumerate(cards):
-        x = 0.55 + i * 4.2
-        rrect(s, x, 4.5, 4.0, 2.25, PAPER, LINE, 0.06)
-        tb(s, x + 0.25, 4.68, 3.5, 0.4, h, 18, NAVY, True, "Georgia")
-        tb(s, x + 0.25, 5.15, 3.5, 1.35, body, 14, MUTED)
+    rrect(s, 0.55, 5.45, 12.25, 1.4, NAVY, rad=0.05)
+    tb(s, 0.8, 5.58, 12.0, 0.28, "HOW THE TWO CONNECT", 11, MINT, True)
+    tb(s, 0.8, 5.95, 12.0, 0.65, "Product expertise   +   Customer problems    →    SaaS opportunities", 22, WHITE, True, "Georgia")
     footer(s, 2)
+    notes(s, "60s. Product is the foundation: technology, expertise, process. SaaS is not a downgrade — it is exposure to real problems, relationships, revenue, and reusable ideas. Hit the formula: Product expertise + Customer problems → SaaS opportunities. SaaS should strengthen, not replace, product thinking.")
 
-    # ========== SLIDE 3 ==========
+    # ------------------------------------------------------------------ 3
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "The difference")
-    title(s, "Two ways of building — side by side", 0.58, size=28)
-    rows = [
-        ["", "PRODUCT DEVELOPMENT", "SAAS / CLIENT DEVELOPMENT"],
-        ["Who we serve", "A market of users we may never meet", "A named client — then a market that looks like them"],
-        ["Who owns the roadmap", "Us, informed by usage and research", "The contract, plus a change-request path"],
-        ["“Done” means", "Users get value in production", "Client accepts the milestone / UAT"],
-        ["Cadence", "Continuous release, learn, iterate", "SOW → sprint → milestone → sign-off"],
-        ["Quality bar", "Platform health over years", "Acceptance criteria, SLAs, data isolation"],
-        ["Saying no", "A core product skill", "Possible — through scope and CRs, not hallway deals"],
+    slide_bg(s)
+    kicker(s, "Decision-making")
+    heading(s, "Who defines what we build?", y=0.52, size=28)
+
+    # product flow
+    rrect(s, 0.55, 1.35, 5.9, 4.55, PAPER, LINE, 0.05)
+    tb(s, 0.8, 1.5, 5.4, 0.28, "PRODUCT", 12, TEAL_D, True)
+    flow_p = [
+        "Users  +  Market  +  Business strategy",
+        "Product vision",
+        "Product roadmap",
+        "Features",
     ]
-    add_table(
-        s, 0.55, 1.55, 12.25, 5.35, rows,
-        [2.55, 4.85, 4.85],
-        [NAVY, TEAL_S, AMBER_S],
-        [WHITE, TEAL_D, RGBColor(0x8A, 0x5B, 0x12)],
-    )
+    for i, label in enumerate(flow_p):
+        y = 1.9 + i * 0.85
+        rrect(s, 1.05, y, 4.9, 0.58, TEAL_S if i < 3 else TEAL, rad=0.08)
+        tb(s, 1.15, y + 0.12, 4.7, 0.38, label, 14, NAVY if i < 3 else WHITE, True, align=PP_ALIGN.CENTER, anchor="ctr")
+        if i < 3:
+            arrow_d(s, 3.3, y + 0.6, 0.2, 0.18, TEAL)
+
+    rrect(s, 6.9, 1.35, 5.9, 4.55, PAPER, LINE, 0.05)
+    tb(s, 7.15, 1.5, 5.4, 0.28, "SAAS  /  CLIENT", 12, AMBER, True)
+    flow_c = [
+        "Customer business problem",
+        "Requirement",
+        "Agreed scope",
+        "Solution",
+    ]
+    for i, label in enumerate(flow_c):
+        y = 1.9 + i * 0.85
+        rrect(s, 7.4, y, 4.9, 0.58, AMBER_S if i < 3 else AMBER, rad=0.08)
+        tb(s, 7.5, y + 0.12, 4.7, 0.38, label, 14, NAVY if i < 3 else WHITE, True, align=PP_ALIGN.CENTER, anchor="ctr")
+        if i < 3:
+            arrow_d(s, 9.65, y + 0.6, 0.2, 0.18, AMBER)
+
+    bar(s, 0.55, 6.1, 12.25, 0.82, NAVY,
+        "Product asks:  “What should our product become?”      SaaS asks:  “What solution does this customer need?”",
+        15, CREAM)
     footer(s, 3)
+    notes(s, "60–70s. Product: users, market, and strategy shape vision, then roadmap, then features. The company decides. SaaS: a customer problem becomes a requirement, then agreed scope, then a solution — driven by contract, timeline, budget, and acceptance. Two questions: What should our product become? vs What solution does this customer need?")
 
-    # ========== SLIDE 4 ==========
+    # ------------------------------------------------------------------ 4
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "How priorities change")
-    title(s, "When a client sits across the table, the clock is real.", 0.58, size=26)
-
-    shifts = [
-        ("PRODUCT DEFAULT", "Ship when the experience is right", "ALSO NOW", "Ship when we promised — then iterate inside the contract"),
-        ("PRODUCT DEFAULT", "Best for most users", "ALSO NOW", "Right for this client, reusable for the next"),
-        ("PRODUCT DEFAULT", "Discovery can change the plan", "ALSO NOW", "Discovery happens before we sign — or it is a CR"),
-        ("PRODUCT DEFAULT", "Feature quality and craft", "ALSO NOW", "Scope, budget, sign-off, and operability"),
+    slide_bg(s)
+    kicker(s, "Priorities")
+    heading(s, "Different priorities. Same standard of quality.", y=0.52, size=26)
+    rows = [
+        ["", "PRODUCT", "SAAS / CLIENT"],
+        ["North star", "Product vision", "Customer requirement"],
+        ["Plan", "Product roadmap", "Project scope"],
+        ["Time horizon", "Long-term scalability", "Delivery timeline"],
+        ["Who we serve", "Multiple customers", "A specific customer"],
+        ["Design for", "Reusability", "Customer-specific needs"],
+        ["Cadence", "Continuous releases", "Milestones / releases"],
+        ["Feedback", "User feedback  ·  product-market fit", "Client feedback  ·  customer satisfaction"],
     ]
-    for i, (a, b, c, d) in enumerate(shifts):
-        y = 1.55 + i * 1.12
-        rrect(s, 0.55, y, 12.25, 1.02, PAPER, LINE, 0.05)
-        tb(s, 0.8, y + 0.12, 4.7, 0.22, a, 10, MUTED, True)
-        tb(s, 0.8, y + 0.38, 4.7, 0.5, b, 16, MUTED)
-        arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(5.7), Inches(y + 0.34), Inches(0.7), Inches(0.32))
-        _fill(arr, TEAL)
-        arr.shadow.inherit = False
-        tb(s, 6.6, y + 0.12, 5.9, 0.22, c, 10, TEAL_D, True)
-        tb(s, 6.6, y + 0.38, 5.9, 0.5, d, 16, NAVY, True)
-    rrect(s, 0.55, 6.1, 12.25, 0.85, NAVY, radius=0.05)
-    tb(s, 0.8, 6.28, 11.8, 0.55, "Non-negotiable in both models:  security, tenant isolation, and a stable core.  Speed never buys a fork of the company.", 15, CREAM)
+    add_table(s, 0.55, 1.28, 12.25, 4.55, rows, [2.5, 4.875, 4.875],
+              [NAVY, TEAL_S, AMBER_S], [WHITE, TEAL_D, RGBColor(0x8A, 0x5B, 0x12)])
+    bar(s, 0.55, 6.0, 12.25, 0.92, NAVY,
+        "Both require:  Quality  ·  Security  ·  Maintainability  ·  Good UX  ·  Reliable delivery  ·  Clear communication",
+        15, CREAM)
     footer(s, 4)
+    notes(s, "60s. Walk a few rows, not all. Different priorities do not mean different quality. The foundation bar is the point: quality, security, maintainability, UX, reliable delivery, clear communication apply to both. We do not lower the bar when a client is waiting.")
 
-    # ========== SLIDE 5 ==========
+    # ------------------------------------------------------------------ 5
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "Development in practice")
-    title(s, "Configure the product. Don’t fork the company.", 0.58, size=26)
+    slide_bg(s)
+    kicker(s, "Development")
+    heading(s, "What this means for development", y=0.52, size=28)
 
-    rrect(s, 0.55, 1.55, 6.0, 3.15, PAPER, LINE, 0.05)
-    rect(s, 0.55, 1.55, 6.0, 0.1, TEAL)
-    tb(s, 0.8, 1.78, 5.5, 0.28, "PRODUCT MUSCLE  —  KEEP THIS", 12, TEAL_D, True)
-    bullets(s, 0.8, 2.15, 5.5, 2.3, [
-        "One codebase, modules, feature flags",
-        "Multi-tenant by default (or a clear isolation model)",
-        "Backward-compatible APIs",
-        "Definition of Done includes logs, metrics, rollback",
-    ], 15, INK)
+    rrect(s, 0.55, 1.35, 6.0, 4.55, PAPER, LINE, 0.05)
+    rect(s, 0.55, 1.35, 6.0, 0.08, TEAL)
+    tb(s, 0.8, 1.55, 5.5, 0.3, "PRODUCT  —  questions we ask", 13, TEAL_D, True)
+    bullets(s, 0.8, 2.0, 5.5, 3.6, [
+        "Is this scalable and reusable?",
+        "Will this affect existing users?",
+        "How will this support future features?",
+        "Does this fit the product architecture?",
+        "Are we creating technical debt?",
+    ], 15, INK, 10)
 
-    rrect(s, 6.8, 1.55, 6.0, 3.15, PAPER, LINE, 0.05)
-    rect(s, 6.8, 1.55, 6.0, 0.1, CORAL)
-    tb(s, 7.05, 1.78, 5.5, 0.28, "CLIENT TRAP  —  STOP THIS", 12, CORAL, True)
-    bullets(s, 7.05, 2.15, 5.5, 2.3, [
-        "Client-named branches that never merge",
-        'Hardcoded  if (client === "ACME")  in core flows',
-        "One-off schemas, reports, and “just this once” screens",
-        "“We’ll clean it up after go-live”",
-    ], 15, INK)
+    rrect(s, 6.8, 1.35, 6.0, 4.55, PAPER, LINE, 0.05)
+    rect(s, 6.8, 1.35, 6.0, 0.08, AMBER)
+    tb(s, 7.05, 1.55, 5.5, 0.3, "SAAS  —  questions we ask", 13, AMBER, True)
+    bullets(s, 7.05, 2.0, 5.5, 3.6, [
+        "What exactly is in the agreed scope?",
+        "Is this requirement customer-specific?",
+        "Can we use configuration instead of hard-coding?",
+        "Could this affect other customers?",
+        "Can this capability be reused later?",
+        "What are the integration requirements?",
+    ], 15, INK, 8)
 
-    rrect(s, 0.55, 4.9, 12.25, 1.95, NAVY, radius=0.05)
-    tb(s, 0.8, 5.05, 1.7, 0.4, "Example", 18, MINT, True, "Georgia")
-    tb(s, 2.6, 5.08, 4.7, 0.28, "WRONG", 11, RGBColor(0xF0, 0xA8, 0x98), True)
-    tb(s, 2.6, 5.38, 4.7, 1.2, "Client A wants a 5-step approval. We hardcode five steps, named after their departments.", 14, RGBColor(0xD5, 0xDE, 0xE8))
-    tb(s, 7.6, 5.08, 4.8, 0.28, "RIGHT", 11, MINT, True)
-    tb(s, 7.6, 5.38, 4.8, 1.2, "Build a workflow engine. Client A gets a 5-step template. Client B gets 3 steps. The product gains Approvals.", 14, RGBColor(0xD5, 0xDE, 0xE8))
+    bar(s, 0.55, 6.1, 12.25, 0.82, NAVY,
+        "Product: build for the future.     SaaS: solve today’s customer problem without damaging tomorrow’s product.",
+        15, CREAM)
     footer(s, 5)
+    notes(s, "70s. Same craft, different questions. Product: scale, reuse, existing users, architecture, debt. SaaS: scope, customer-specific vs shared, configure don’t hard-code, other tenants, reuse later, integrations. Principle: solve today’s problem without damaging tomorrow’s product.")
 
-    # ========== SLIDE 6 ==========
+    # ------------------------------------------------------------------ 6
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "QA  ·  Design  ·  Content  ·  Marketing")
-    title(s, "Same teams. Different lens on the work.", 0.58, size=26)
+    slide_bg(s)
+    kicker(s, "QA  ·  Design  ·  Content")
+    heading(s, "What this means for QA, design & content", y=0.52, size=24)
 
-    depts = [
-        (TEAL, "QA", "Two test packs",
-         "Product: platform regression, automation, exploratory.\n\nClient: UAT scripts, tenant isolation, acceptance evidence.\n\nA core search bug is everyone’s P1. A label typo on Client B’s invoice is a client defect — not a product-wide hotfix."),
-        (RGBColor(0x4B, 0x5D, 0x8A), "UX", "Theme, don’t reinvent",
-         "Product: one design system, one mental model.\n\nClient: logo, color, density, locale — via tokens.\n\nA hospital wants “clinical density.” That is a density theme + information pattern — not a second application."),
-        (AMBER, "WR", "One story, many packs",
-         "Product: help center, release notes, stable narrative.\n\nClient: SOW language, UAT guides, runbooks tied to the contract.\n\nDo not rewrite the product story for every RFP. Keep a core story + industry one-pagers."),
-        (CORAL, "MKT", "Proof, then productize",
-         "Product: category, inbound, product-led motion.\n\nClient: case studies, vertical pages, sales enablement.\n\n“We built X for Client Y” becomes “we offer X for this industry” — only after it is a named capability."),
+    cols = [
+        ("QA", TEAL,
+         "PRODUCT", ["Regression", "Existing users & platforms", "Backward compatibility", "Long-term stability"],
+         "SAAS", ["Customer-specific workflows", "Acceptance criteria", "Business scenarios & UAT", "Customer acceptance"]),
+        ("UI / UX", RGBColor(0x4B, 0x5D, 0x8A),
+         "PRODUCT", ["Consistency", "Design system", "Reusability & accessibility", "Product identity"],
+         "SAAS", ["Customer workflows", "Business users", "Branding where applicable", "Usability for their process"]),
+        ("CONTENT", AMBER,
+         "PRODUCT", ["Consistent terminology", "UX content & help docs", "Release notes", "Localization"],
+         "SAAS", ["Customer terminology", "User manuals & training", "Business-specific docs", "UAT / support materials"]),
     ]
-    for i, (col, code, head, body) in enumerate(depts):
-        x = 0.45 + i * 3.2
-        rrect(s, x, 1.55, 3.05, 5.25, PAPER, LINE, 0.05)
-        badge = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x + 0.2), Inches(1.75), Inches(0.55), Inches(0.4))
-        _fill(badge, col)
-        badge.shadow.inherit = False
-        tb(s, x + 0.2, 1.8, 0.55, 0.32, code[:2] if code != "MKT" else "MK", 11, WHITE, True, align=PP_ALIGN.CENTER)
-        tb(s, x + 0.2, 2.28, 2.65, 0.28, code if code not in ("WR",) else "CONTENT", 11, col, True)
-        tb(s, x + 0.2, 2.52, 2.65, 0.55, head, 16, NAVY, True, "Georgia")
-        tb(s, x + 0.2, 3.15, 2.65, 3.4, body, 12, MUTED)
+    for i, (title, col, a, al, b, bl) in enumerate(cols):
+        x = 0.45 + i * 4.25
+        rrect(s, x, 1.28, 4.08, 4.72, PAPER, LINE, 0.05)
+        tb(s, x + 0.2, 1.4, 3.7, 0.32, title, 16, col, True, "Georgia")
+        tb(s, x + 0.2, 1.8, 3.7, 0.25, a, 11, TEAL_D, True)
+        bullets(s, x + 0.2, 2.08, 3.7, 1.55, al, 13, INK, 5)
+        tb(s, x + 0.2, 3.7, 3.7, 0.25, b, 11, AMBER, True)
+        bullets(s, x + 0.2, 3.98, 3.7, 1.7, bl, 13, INK, 5)
+
+    bar(s, 0.55, 6.15, 12.25, 0.75, NAVY,
+        "Do not allow every customer customization to destroy product consistency.", 16, CREAM)
     footer(s, 6)
+    notes(s, "70s. Three crafts, two lenses. QA: regression and stability vs workflows, UAT, acceptance. Design: design system and identity vs customer process and branding — without a new product per logo. Content: product terminology and help vs customer language, training, UAT docs. Principle: customization must not destroy consistency.")
 
-    # ========== SLIDE 7 ==========
+    # ------------------------------------------------------------------ 7
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "The decision that protects the company")
-    title(s, "Customization vs productization", 0.58, size=28)
-    tb(s, 0.55, 1.35, 12, 0.35, "Don’t ask “can we build it?”  Ask “where should it live?”", 16, MUTED)
+    slide_bg(s)
+    kicker(s, "Marketing  ·  Project / Product management")
+    heading(s, "What this means for marketing & PM", y=0.52, size=26)
 
-    cols7 = [
-        (CORAL, "1  ·  CUSTOMIZE", "One client, one time",
-         "Unique code or process. Use only for legal, data, or true one-offs.",
-         "Watch: snowflake clients, unmaintainable forks, support that never ends."),
-        (AMBER, "2  ·  CONFIGURE  ·  DEFAULT", "Same product, different settings",
-         "Flags, templates, roles, workflows, branding, integrations.",
-         "This is the default answer to almost every client request."),
-        (TEAL, "3  ·  PRODUCTIZE", "A capability we can sell twice",
-         "Named, documented, tested, priced, and on the roadmap.",
-         "This is how client work makes the product stronger."),
-    ]
-    for i, (col, tag, head, body, foot) in enumerate(cols7):
-        x = 0.55 + i * 4.2
-        rrect(s, x, 1.85, 4.0, 3.85, PAPER, LINE if i != 1 else AMBER, 0.05)
-        rect(s, x, 1.85, 4.0, 0.1, col)
-        tb(s, x + 0.25, 2.1, 3.5, 0.3, tag, 12, col, True)
-        tb(s, x + 0.25, 2.5, 3.5, 0.85, head, 20, NAVY, True, "Georgia")
-        tb(s, x + 0.25, 3.45, 3.5, 1.0, body, 14, MUTED)
-        tb(s, x + 0.25, 4.55, 3.5, 0.9, foot, 14, NAVY, True)
-    rrect(s, 0.55, 5.9, 12.25, 0.95, NAVY, radius=0.05)
-    tb(s, 0.8, 6.1, 11.8, 0.6, "Filter: Would a second client pay for this in 6–12 months?  Is it a rule/workflow, or a one-off integration?  Can it be a setting, template, or module — not a fork?", 14, CREAM)
+    # marketing
+    rrect(s, 0.45, 1.28, 6.15, 3.35, PAPER, LINE, 0.05)
+    tb(s, 0.7, 1.4, 5.7, 0.28, "MARKETING", 12, TEAL_D, True)
+    tb(s, 0.7, 1.72, 5.7, 0.55, "Product: “How do we get the market to adopt our product?”", 14, NAVY, True, "Georgia")
+    tb(s, 0.7, 2.3, 5.7, 0.7, "Positioning  ·  target users  ·  benefits  ·  brand  ·  acquisition  ·  growth", 13, MUTED)
+    tb(s, 0.7, 3.05, 5.7, 0.55, "SaaS: “How do we show we can solve business problems?”", 14, NAVY, True, "Georgia")
+    tb(s, 0.7, 3.65, 5.7, 0.7, "Industry solutions  ·  customer success  ·  case studies  ·  outcomes  ·  portfolio  ·  sales enablement", 13, MUTED)
+
+    rrect(s, 6.75, 1.28, 6.15, 3.35, PAPER, LINE, 0.05)
+    tb(s, 7.0, 1.4, 5.7, 0.28, "PROJECT  /  PRODUCT MANAGEMENT", 12, AMBER, True)
+    tb(s, 7.0, 1.72, 5.7, 0.4, "Product focuses on", 14, NAVY, True, "Georgia")
+    tb(s, 7.0, 2.15, 5.7, 0.85, "Vision  ·  roadmap  ·  prioritization  ·  user value  ·  product metrics  ·  long-term strategy", 13, MUTED)
+    tb(s, 7.0, 3.05, 5.7, 0.4, "SaaS focuses on", 14, NAVY, True, "Georgia")
+    tb(s, 7.0, 3.5, 5.7, 0.9, "Scope  ·  requirements  ·  timeline  ·  dependencies  ·  expectations  ·  change management  ·  delivery  ·  client communication", 13, MUTED)
+
+    rrect(s, 0.55, 4.85, 12.25, 1.95, NAVY, rad=0.05)
+    tb(s, 0.85, 5.08, 11.7, 0.28, "KEY MESSAGE", 12, MINT, True)
+    tb(s, 0.85, 5.42, 11.7, 0.5, "Product management optimizes product value.", 20, WHITE, True, "Georgia")
+    tb(s, 0.85, 5.95, 11.7, 0.55, "SaaS project management optimizes customer value + delivery.", 20, WHITE, True, "Georgia")
     footer(s, 7)
+    notes(s, "60–70s. Marketing: adoption of our product vs proof we can solve a business problem. PM: vision, roadmap, metrics vs scope, timeline, change, client communication. Key line: product management optimizes product value; SaaS PM optimizes customer value plus delivery. Both are needed in one company.")
 
-    # ========== SLIDE 8 ==========
+    # ------------------------------------------------------------------ 8
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "Turning client pressure into product strength")
-    title(s, "How a client requirement becomes a capability", 0.58, size=24)
+    slide_bg(s)
+    kicker(s, "The most important decision")
+    heading(s, "Customization vs productization", y=0.52, size=28)
+    tb(s, 0.55, 1.2, 12.2, 0.35, "A client asks for a feature. Do not immediately assume: “Build exactly what they asked for.”", 15, MUTED)
 
-    steps = [
-        ("01", "Intake", "Sales, AM, or PM captures the ask against the contract — not a Slack promise."),
-        ("02", "Classify", "In 48 hours: customize, configure, productize, or out of scope."),
-        ("03", "Build in layer", "Overlay, config, or core. Never a client-named branch to production."),
-        ("04", "Name & prove", "If we cannot name it without the client’s name, it is not a product yet."),
-        ("05", "Package", "Docs, QA pack, pricing, one-pager — then offer it to the next client."),
+    qs = [
+        (TEAL, "Question 1", "Is this unique to this customer?", "→  Consider customization"),
+        (AMBER, "Question 2", "Could other customers need this?", "→  Consider a reusable platform capability"),
+        (NAVY2, "Question 3", "Does this have strong product / market value?", "→  Consider a product feature"),
     ]
-    for i, (num, head, body) in enumerate(steps):
-        x = 0.4 + i * 2.58
-        rrect(s, x, 1.55, 2.45, 2.85, PAPER, LINE, 0.05)
-        tb(s, x + 0.15, 1.68, 2.15, 0.4, num, 22, TEAL, True, "Georgia")
-        tb(s, x + 0.15, 2.15, 2.15, 0.45, head, 15, NAVY, True)
-        tb(s, x + 0.15, 2.65, 2.15, 1.5, body, 12, MUTED)
-        if i < 4:
-            arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + 2.42), Inches(2.75), Inches(0.18), Inches(0.18))
-            _fill(arr, TEAL)
-            arr.shadow.inherit = False
-
-    examples = [
-        ("ERP export for Client X", "Becomes an ERP connector framework + an X adapter. Next client buys “connectors,” not a rewrite."),
-        ("Hospital Y dashboard", "Becomes role-based dashboard templates for clinical ops — a density theme, not a new app."),
-        ("Client Z approval chain", "Becomes a configurable workflow engine. Z is tenant config. Approvals is the product."),
-    ]
-    for i, (head, body) in enumerate(examples):
+    for i, (col, q, body, ans) in enumerate(qs):
         x = 0.55 + i * 4.2
-        rrect(s, x, 4.6, 4.0, 2.15, PAPER, LINE, 0.05)
-        tb(s, x + 0.22, 4.75, 3.55, 0.5, head, 15, NAVY, True, "Georgia")
-        tb(s, x + 0.22, 5.3, 3.55, 1.25, body, 13, MUTED)
+        rrect(s, x, 1.7, 4.0, 2.15, PAPER, LINE, 0.05)
+        rect(s, x, 1.7, 4.0, 0.08, col)
+        tb(s, x + 0.22, 1.9, 3.55, 0.25, q.upper(), 11, col, True)
+        tb(s, x + 0.22, 2.22, 3.55, 0.7, body, 16, NAVY, True, "Georgia")
+        tb(s, x + 0.22, 3.05, 3.55, 0.55, ans, 13, MUTED)
+
+    # decision flow
+    rrect(s, 0.55, 4.05, 12.25, 1.85, PAPER, LINE, 0.05)
+    tb(s, 0.8, 4.18, 11.8, 0.25, "DECISION FLOW", 11, TEAL_D, True)
+    boxes = [
+        (0.8, "Customer requirement"),
+        (4.55, "Evaluate value + reusability + product fit + technical impact"),
+        (8.95, "Customize  /  Platform  /  Product"),
+    ]
+    for i, (x, label) in enumerate(boxes):
+        rrect(s, x, 4.55, 3.45 if i != 1 else 4.15, 1.05, TEAL_S if i != 2 else NAVY, rad=0.08)
+        tb(s, x + 0.1, 4.7, (3.25 if i != 1 else 3.95), 0.8, label, 13, NAVY if i != 2 else WHITE, True, align=PP_ALIGN.CENTER, anchor="ctr")
+        if i < 2:
+            nx = boxes[i + 1][0]
+            arrow_r(s, x + (3.45 if i != 1 else 4.15) + 0.02, 4.9, 0.22, 0.2)
+
+    bar(s, 0.55, 6.08, 12.25, 0.82, NAVY,
+        "The goal is not to reject customer requirements.  It is to turn them into sustainable solutions.",
+        15, CREAM)
     footer(s, 8)
+    notes(s, "70s. Slowest slide. A client request is a question, not an order to copy. Three tests: unique → customize; others need it → platform capability; market value → product feature. Flow: requirement → evaluate business value, reusability, product value, technical impact → choose the path. Goal: sustainable solutions, not rejection.")
 
-    # ========== SLIDE 9 ==========
+    # ------------------------------------------------------------------ 9
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, SAND)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
-    kicker(s, "From Monday")
-    title(s, "What each department should actually do", 0.58, size=26)
+    slide_bg(s)
+    kicker(s, "The opportunity")
+    heading(s, "Learn from SaaS to improve our products", y=0.52, size=26)
 
-    play = [
-        (TEAL, "ENGINEERING", "Protect the core", "Client work ships as modules or config. Architecture review before we say yes."),
-        (TEAL, "QA", "Two packs, always", "Platform regression + client UAT. Isolation tests are non-negotiable on every tenant."),
-        (TEAL, "DESIGN", "Extend tokens", "Brand and density through the design system. Resist one-off screens."),
-        (AMBER, "CONTENT", "Trace the contract", "Core help stays stable. Client guides map to SOW clauses and UAT scripts."),
-        (AMBER, "MARKETING", "Sell the second time", "Case study only when the capability can be offered to others. Enable sales with named modules."),
-        (AMBER, "MANAGEMENT", "Dual scoreboard", "Product adoption and on-time client delivery. Every SOW funds the platform tax."),
+    rrect(s, 0.55, 1.32, 5.7, 2.55, PAPER, LINE, 0.05)
+    rect(s, 0.55, 1.32, 5.7, 0.08, TEAL)
+    tb(s, 0.8, 1.52, 5.2, 0.3, "PRODUCT  →  SAAS", 12, TEAL_D, True)
+    tb(s, 0.8, 1.88, 5.2, 0.4, "Our product experience provides", 15, NAVY, True, "Georgia")
+    tb(s, 0.8, 2.35, 5.2, 1.25, "Technology  ·  Components  ·  Architecture  ·  Domain knowledge  ·  Processes", 14, MUTED)
+
+    rrect(s, 7.1, 1.32, 5.7, 2.55, PAPER, LINE, 0.05)
+    rect(s, 7.1, 1.32, 5.7, 0.08, AMBER)
+    tb(s, 7.35, 1.52, 5.2, 0.3, "SAAS  →  PRODUCT", 12, AMBER, True)
+    tb(s, 7.35, 1.88, 5.2, 0.4, "Customer projects provide", 15, NAVY, True, "Georgia")
+    tb(s, 7.35, 2.35, 5.2, 1.25, "Real business problems  ·  New use cases  ·  Industry knowledge  ·  Feedback  ·  Feature ideas", 14, MUTED)
+
+    loop = [
+        ("01", "Product"),
+        ("02", "Technology + experience"),
+        ("03", "SaaS / client solutions"),
+        ("04", "Customer problems + learning"),
+        ("05", "Reusable capabilities"),
+        ("06", "Stronger products"),
     ]
-    for i, (col, tag, head, body) in enumerate(play):
-        r, c = divmod(i, 3)
-        x = 0.55 + c * 4.2
-        y = 1.5 + r * 2.15
-        rrect(s, x, y, 4.0, 2.0, PAPER, LINE, 0.05)
-        tb(s, x + 0.22, y + 0.15, 3.55, 0.25, tag, 11, col, True)
-        tb(s, x + 0.22, y + 0.42, 3.55, 0.4, head, 16, NAVY, True, "Georgia")
-        tb(s, x + 0.22, y + 0.9, 3.55, 0.9, body, 13, MUTED)
-    rrect(s, 0.55, 5.9, 12.25, 0.95, NAVY, radius=0.05)
-    tb(s, 0.8, 6.1, 11.8, 0.6, "Three guardrails:  no hallway scope  ·  every custom line item has an expiry or a productization path  ·  we do not start work we cannot support", 14, CREAM)
+    for i, (num, label) in enumerate(loop):
+        x = 0.45 + i * 2.14
+        rrect(s, x, 4.1, 2.02, 1.55, PAPER, LINE, 0.08)
+        tb(s, x + 0.08, 4.22, 1.86, 0.35, num, 16, TEAL, True, "Georgia", PP_ALIGN.CENTER)
+        tb(s, x + 0.08, 4.58, 1.86, 0.9, label, 13, NAVY, True, align=PP_ALIGN.CENTER)
+        if i < 5:
+            arrow_r(s, x + 1.98, 4.7, 0.2, 0.18)
+
+    bar(s, 0.55, 5.9, 12.25, 0.95, NAVY,
+        "SaaS projects can become a source of product innovation — not just project revenue.",
+        16, CREAM)
     footer(s, 9)
+    notes(s, "60s. This is the optimistic slide. Product feeds SaaS with technology and process. SaaS feeds product with real problems and ideas. Walk the loop: product → tech → client solutions → learning → reusable capabilities → stronger products. SaaS is a source of innovation, not only revenue.")
 
-    # ========== SLIDE 10 ==========
+    # ------------------------------------------------------------------ 10
     s = prs.slides.add_slide(blank)
-    rect(s, 0, 0, SLIDE_W, SLIDE_H, NAVY)
-    rect(s, 0, 0, SLIDE_W, 0.08, TEAL)
+    slide_bg(s, dark=True)
     kicker(s, "How we work now", dark=True)
-    title(s, "We are not choosing between product and SaaS.", 0.58, True, 26)
-    tb(s, 0.55, 1.4, 12, 0.4, "We are learning to turn client pressure into product strength.", 16, RGBColor(0xC9, 0xD4, 0xE0))
+    heading(s, "One company. Two business models. One standard.", True, 0.52, 26)
 
-    principles = [
-        ("01", "One platform, many configurations"),
-        ("02", "Client success without product fragmentation"),
-        ("03", "Every custom ask is a product signal"),
-        ("04", "Contracts get change control; the product gets a roadmap"),
-        ("05", "Measure both: adoption and delivery"),
+    pillars = [
+        (TEAL, "PRODUCT", "Think long-term"),
+        (AMBER, "SAAS", "Think customer"),
+        (MINT, "BOTH", "Think quality"),
     ]
-    for i, (num, text) in enumerate(principles):
-        y = 1.95 + i * 0.72
-        rrect(s, 0.55, y, 7.35, 0.64, RGBColor(0x16, 0x2C, 0x48), RGBColor(0x2A, 0x45, 0x68), 0.08)
-        tb(s, 0.75, y + 0.12, 0.7, 0.42, num, 18, MINT, True, "Georgia")
-        tb(s, 1.55, y + 0.14, 6.1, 0.4, text, 15, CREAM)
+    for i, (col, tag, line) in enumerate(pillars):
+        x = 0.55 + i * 4.2
+        rrect(s, x, 1.45, 4.0, 1.85, SOFT, RGBColor(0x2A, 0x48, 0x68), 0.06)
+        tb(s, x + 0.25, 1.65, 3.5, 0.3, tag, 12, col, True)
+        tb(s, x + 0.25, 2.05, 3.5, 0.9, line, 24, WHITE, True, "Georgia")
 
-    rrect(s, 8.15, 1.95, 4.65, 4.55, CREAM, radius=0.05)
-    tb(s, 8.4, 2.15, 4.2, 0.4, "Next 30 days", 16, NAVY, True, "Georgia")
-    nexts = [
-        "1.  Shared intake + classify template (customize / configure / productize)",
-        "2.  Monthly “productize” review — last Friday",
-        "3.  Client Definition of Done: config not fork, docs, QA pack",
-    ]
-    bullets_box = tb_multi(s, 8.4, 2.65, 4.2, 2.3, [
-        (nexts[0], 13, NAVY2, False, "Calibri", 12),
-        (nexts[1], 13, NAVY2, False, "Calibri", 12),
-        (nexts[2], 13, NAVY2, False, "Calibri", 12),
-    ])
-    tb(s, 8.4, 5.15, 4.2, 1.05, "Questions — then we pick one live client request and classify it together.", 14, NAVY, False, "Georgia")
+    rrect(s, 0.55, 3.55, 12.25, 1.45, RGBColor(0x0A, 0x16, 0x2A), rad=0.05)
+    tb(s, 0.85, 3.72, 11.7, 0.28, "OUR GOAL", 12, MINT, True)
+    tb(s, 0.85, 4.08, 11.7, 0.65, "Customer value   +   Product value   +   Business value", 24, WHITE, True, "Georgia")
+
+    tb(s, 0.55, 5.25, 12.25, 0.9,
+       "Whether we are building our own product or solving a customer’s problem, we should build software that is valuable, maintainable, scalable, and sustainable.",
+       16, RGBColor(0xC9, 0xD4, 0xE0))
+    tb(s, 0.55, 6.25, 12.25, 0.55, "One company   ·   Two business models   ·   One standard of quality", 18, MINT, True, "Georgia")
     footer(s, 10, dark=True)
-
-    notes = [
-        "0:00–0:45. Welcome a mixed room: engineering, QA, design, content, marketing, and management. We are expanding into SaaS and client software — not abandoning product work. If we treat client work like product work, we miss dates. If we treat the product like a pile of client projects, we fragment the company.",
-        "0:45–1:45. We are adding an operating system, not replacing one. Product work still owns the vision. Client SaaS adds a contract, a date, and acceptance. The failure mode is becoming a services shop that rebuilds a new product for every logo. Pause on Avoid.",
-        "1:45–3:00. Walk the table top to bottom. Spend time on “Done” (not done until the client accepts) and “Saying no” (a change request, not a hallway conversation). Mixing project fees and subscription in one SOW without naming them is how margin disappears.",
-        "3:00–4:00. The clock is now real. Discovery belongs before we sign. After we sign, learning still happens — through change control. Security, tenant isolation, and a stable core are not optional. Speed never buys a fork of the company.",
-        "4:00–5:10. Heart of the talk for builders. Wrong: if (client === ACME) and client-named branches. Right: configuration, modules, a workflow engine. Ask: where do we already have client-specific branches? That is the debt we retire first.",
-        "5:10–6:20. One example each. QA: two packs and tenant isolation as a release gate. Design: theme through tokens; clinical density is not a second app. Content: core narrative + industry one-pagers. Marketing: case study only after it can be sold to the next client.",
-        "6:20–7:30. Slow down. Configure is the default. Customize is allowed for legal, data, or true one-offs — and must expire or productize. Filter: Would a second client pay in 6–12 months? Workflow or one-off? Setting, template, or module — not a fork?",
-        "7:30–8:30. Trace one example through the five steps. Naming rule: if we cannot name it without the client’s name, it is not a product yet. Packaging (docs, QA pack, one-pager) is how the second client pays for what the first client funded.",
-        "8:30–9:20. So what on Monday. Dual scoreboard: adoption AND on-time delivery. Platform tax on every SOW. Guardrails: no hallway scope; every custom line item has an expiry or productization path; we do not start work we cannot support.",
-        "9:20–10:00. Read principles 3 and 5 slowly. Next 30 days: intake template, monthly productize review, client Definition of Done. Close: we are not choosing between product and SaaS — we are learning to turn client pressure into product strength. If time remains, classify one live client request in the room.",
-    ]
-    for slide, note in zip(prs.slides, notes):
-        ns = slide.notes_slide
-        ns.notes_text_frame.text = note
+    notes(s, "45–60s. Close as a shared standard, not a mandate. Product thinks long-term. SaaS thinks customer. Both think quality. Goal: customer value + product value + business value. Final line: valuable, maintainable, scalable, sustainable — whether it is our product or a customer’s problem. One company, two models, one standard.")
 
     out = "/workspace/product-vs-saas/Product-vs-SaaS.pptx"
     prs.save(out)
-    print(out)
+    print("saved", out, "slides", len(prs.slides))
 
 
 if __name__ == "__main__":
