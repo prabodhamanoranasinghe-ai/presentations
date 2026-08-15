@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product vs SaaS: Two Different Ways of Building Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,640&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0c1b33;
+      --navy-2: #163050;
+      --ink: #142033;
+      --muted: #5b6b7c;
+      --line: #d9e0e8;
+      --sand: #f4efe6;
+      --paper: #fffdf9;
+      --white: #ffffff;
+      --teal: #12998d;
+      --teal-d: #0c6f67;
+      --teal-s: #e5f6f3;
+      --amber: #c9842a;
+      --amber-s: #fbf1de;
+      --coral: #c45c4a;
+      --coral-s: #fbecea;
+      --violet: #4b5d8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: #071222;
+      color: var(--ink);
+      font-family: Outfit, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+
+    .frame {
+      width: 1920px;
+      height: 1080px;
+      position: relative;
+      transform-origin: center center;
+      background: var(--sand);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 64px 80px 72px;
+      display: none;
+      flex-direction: column;
+      background: var(--sand);
+    }
+    .slide.active { display: flex; }
+
+    .slide.dark {
+      background: var(--navy);
+      color: #f4efe6;
+    }
+
+    .kicker {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal-d);
+      margin-bottom: 14px;
+    }
+    .dark .kicker { color: #7ee0d4; }
+
+    h1 {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 640;
+      font-size: 84px;
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 640;
+      font-size: 52px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--navy);
+      max-width: 1500px;
+    }
+    .dark h2 { color: #f4efe6; }
+
+    .lede {
+      margin-top: 22px;
+      font-size: 28px;
+      font-weight: 400;
+      color: var(--muted);
+      max-width: 1180px;
+      line-height: 1.35;
+    }
+    .dark .lede { color: #c9d4e0; }
+
+    .chrome {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      bottom: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+      color: var(--muted);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .frame.dark-active .chrome { color: #9bb0c4; }
+    .chrome #count { margin-right: 280px; }
+
+    .progress {
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 6px;
+      background: rgba(12, 27, 51, 0.12);
+      z-index: 4;
+    }
+    .progress > span {
+      display: block;
+      height: 100%;
+      width: 10%;
+      background: var(--teal);
+      transition: width 280ms ease;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+    .chip {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #e8eef5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .grid { display: grid; gap: 22px; margin-top: 36px; }
+    .g2 { grid-template-columns: 1fr 1fr; }
+    .g3 { grid-template-columns: 1fr 1fr 1fr; }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+    .g6 { grid-template-columns: repeat(3, 1fr); }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px 28px 26px;
+    }
+    .dark .card {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.1);
+    }
+
+    .card h3 {
+      font-size: 24px;
+      font-weight: 650;
+      margin-bottom: 10px;
+      color: var(--navy);
+    }
+    .dark .card h3 { color: #fff; }
+
+    .card p, .card li {
+      font-size: 20px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .dark .card p, .dark .card li { color: #c5d0dc; }
+
+    .tag {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .tag.teal { color: var(--teal-d); }
+    .tag.amber { color: var(--amber); }
+    .tag.coral { color: var(--coral); }
+    .tag.navy { color: var(--navy-2); }
+
+    table.cmp {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 28px;
+      background: var(--paper);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    table.cmp th, table.cmp td {
+      text-align: left;
+      padding: 18px 24px;
+      font-size: 22px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    table.cmp th {
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    table.cmp th:nth-child(2) { background: var(--teal-s); color: var(--teal-d); }
+    table.cmp th:nth-child(3) { background: var(--amber-s); color: #8a5b12; }
+    table.cmp td:first-child {
+      font-weight: 650;
+      color: var(--navy);
+      width: 22%;
+    }
+    table.cmp tr:last-child td { border-bottom: 0; }
+    table.cmp td:nth-child(2) { width: 39%; }
+    table.cmp td:nth-child(3) { width: 39%; }
+
+    .shift {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: stretch;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 22px;
+    }
+    .shift .from, .shift .to { font-size: 22px; font-weight: 550; }
+    .shift .from { color: var(--muted); }
+    .shift .to { color: var(--navy); }
+    .shift .arrow {
+      color: var(--teal);
+      font-weight: 700;
+      font-size: 28px;
+      align-self: center;
+    }
+    .shift small {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .shift .from small { color: #8a97a6; }
+    .shift .to small { color: var(--teal-d); }
+
+    .ex {
+      margin-top: 22px;
+      background: var(--navy);
+      color: #f4efe6;
+      border-radius: 20px;
+      padding: 26px 30px;
+      display: grid;
+      grid-template-columns: 160px 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .ex .label {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 28px;
+      color: #7ee0d4;
+    }
+    .ex h4 { font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+    .ex .bad h4 { color: #f0a898; }
+    .ex .good h4 { color: #7ee0d4; }
+    .ex p { font-size: 20px; line-height: 1.35; color: #d5dee8; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .step {
+      background: var(--paper);
+      border-radius: 18px;
+      padding: 22px 18px 20px;
+      position: relative;
+      min-height: 210px;
+    }
+    .step .num {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 34px;
+      color: var(--teal);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .step h3 { font-size: 22px; margin-bottom: 8px; color: var(--navy); }
+    .step p { font-size: 18px; color: var(--muted); line-height: 1.35; }
+
+    .rule {
+      margin-top: auto;
+      background: var(--navy);
+      color: #f4efe6;
+      border-radius: 16px;
+      padding: 18px 24px;
+      font-size: 22px;
+      font-weight: 500;
+    }
+    .rule strong { color: #7ee0d4; }
+
+    .dept .icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    ul.tight { list-style: none; }
+    ul.tight li {
+      position: relative;
+      padding-left: 16px;
+      margin: 8px 0;
+    }
+    ul.tight li::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 10px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .principles { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; margin-top: 28px; flex: 1; }
+    .plist { display: flex; flex-direction: column; gap: 12px; }
+    .pi {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 16px;
+      align-items: center;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+    .pi b {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 28px;
+      color: #7ee0d4;
+    }
+    .pi span { font-size: 22px; font-weight: 500; color: #e8eef5; }
+
+    .next {
+      background: #f4efe6;
+      color: var(--navy);
+      border-radius: 20px;
+      padding: 28px;
+    }
+    .next h3 { font-size: 22px; margin-bottom: 14px; }
+    .next li { font-size: 22px; margin: 10px 0; line-height: 1.35; color: var(--navy-2); }
+
+    .help {
+      position: absolute;
+      right: 80px;
+      bottom: 28px;
+      color: #8aa0b5;
+      font-size: 15px;
+      z-index: 5;
+      opacity: 0.85;
+    }
+    .frame.dark-active .help { color: #9bb0c4; }
+
+    .notes-panel {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      max-height: 34vh;
+      overflow: auto;
+      background: #071222;
+      color: #dce6f0;
+      padding: 18px 28px 28px;
+      z-index: 20;
+      border-top: 3px solid var(--teal);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .notes-panel.open { display: block; }
+    .notes-panel h4 { color: #7ee0d4; margin-bottom: 8px; }
+
+    .journey {
+      margin-top: 40px;
+      display: grid;
+      grid-template-columns: 1fr 90px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .jbox {
+      background: var(--paper);
+      border-radius: 24px;
+      padding: 32px;
+      min-height: 280px;
+    }
+    .jbox.now { border-top: 8px solid var(--teal); }
+    .jbox.next { border-top: 8px solid var(--amber); }
+    .jarrow { text-align: center; font-size: 48px; color: var(--teal); font-weight: 300; }
+
+    @media print {
+      html, body { overflow: visible; background: #fff; height: auto; }
+      .stage { display: block; width: auto; height: auto; }
+      .frame {
+        transform: none !important;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        overflow: hidden;
+      }
+      .slide { display: flex !important; position: relative; page-break-after: always; }
+      .help, .notes-panel, .progress { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress"><span id="bar"></span></div>
+  <div class="stage">
+    <div class="frame" id="frame">
+
+      <!-- 1 TITLE -->
+      <section class="slide dark active" data-title="Title">
+        <div class="kicker">Internal strategy briefing · 10 minutes</div>
+        <h1 style="margin-top:36px; max-width:1600px;">Product vs SaaS</h1>
+        <p style="font-size:40px; margin-top:18px; color:#d7e3ee; font-weight:400;">Two different ways of building software</p>
+        <p class="lede" style="max-width:1320px;">We are a product company expanding into SaaS and client software. Same craft. Different constraints. The goal is to deliver for clients without fragmenting the product.</p>
+        <div class="chips">
+          <span class="chip">Engineering</span>
+          <span class="chip">QA</span>
+          <span class="chip">UI / UX</span>
+          <span class="chip">Content</span>
+          <span class="chip">Marketing</span>
+          <span class="chip">Management</span>
+        </div>
+        <div style="margin-top:auto; font-size:22px; color:#9bb0c4;">From product company → product + SaaS company</div>
+      </section>
+
+      <!-- 2 WHY NOW -->
+      <section class="slide" data-title="The shift">
+        <div class="kicker">Why this conversation now</div>
+        <h2>Same company. Two operating systems.</h2>
+        <p class="lede">We are not replacing product work. We are adding a second way of committing, building, and measuring success.</p>
+        <div class="journey">
+          <div class="jbox now">
+            <div class="tag teal">Where we are strong</div>
+            <h3 style="font-size:34px; margin:8px 0 12px; color:var(--navy);">Product company</h3>
+            <p style="font-size:22px; color:var(--muted); line-height:1.4;">We decide the roadmap. We build for a market. Success is adoption, retention, and a platform that compounds.</p>
+          </div>
+          <div class="jarrow">→</div>
+          <div class="jbox next">
+            <div class="tag amber">Where we are expanding</div>
+            <h3 style="font-size:34px; margin:8px 0 12px; color:var(--navy);">Product + client SaaS</h3>
+            <p style="font-size:22px; color:var(--muted); line-height:1.4;">We still own a product — and we also deliver under contracts, dates, and acceptance criteria.</p>
+          </div>
+        </div>
+        <div class="grid g3" style="margin-top:24px;">
+          <div class="card"><h3>Keep</h3><p>Product taste, architecture discipline, one coherent user experience.</p></div>
+          <div class="card"><h3>Add</h3><p>Change control, tenant isolation, UAT, SLAs, and sales-to-delivery handoff.</p></div>
+          <div class="card"><h3>Avoid</h3><p>Becoming a services shop that rebuilds a new product for every logo.</p></div>
+        </div>
+      </section>
+
+      <!-- 3 COMPARISON -->
+      <section class="slide" data-title="Two models">
+        <div class="kicker">The difference</div>
+        <h2>Two ways of building — side by side</h2>
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Product development</th>
+              <th>SaaS / client development</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Who we serve</td>
+              <td>A market of users we may never meet</td>
+              <td>A named client — then a market that looks like them</td>
+            </tr>
+            <tr>
+              <td>Who owns the roadmap</td>
+              <td>Us, informed by usage and research</td>
+              <td>The contract, plus a change-request path</td>
+            </tr>
+            <tr>
+              <td>“Done” means</td>
+              <td>Users get value in production</td>
+              <td>Client accepts the milestone / UAT</td>
+            </tr>
+            <tr>
+              <td>Cadence</td>
+              <td>Continuous release, learn, iterate</td>
+              <td>SOW → sprint → milestone → sign-off</td>
+            </tr>
+            <tr>
+              <td>Quality bar</td>
+              <td>Platform health over years</td>
+              <td>Acceptance criteria, SLAs, data isolation</td>
+            </tr>
+            <tr>
+              <td>Saying no</td>
+              <td>A core product skill</td>
+              <td>Possible — through scope and CRs, not hallway deals</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 4 PRIORITIES -->
+      <section class="slide" data-title="Priorities">
+        <div class="kicker">How priorities change</div>
+        <h2>When a client sits across the table, the clock is real.</h2>
+        <div class="grid" style="grid-template-columns: 1fr; gap: 14px; margin-top: 28px;">
+          <div class="shift">
+            <div class="from"><small>Product default</small>Ship when the experience is right</div>
+            <div class="arrow">→</div>
+            <div class="to"><small>Also now</small>Ship when we promised — then iterate inside the contract</div>
+          </div>
+          <div class="shift">
+            <div class="from"><small>Product default</small>Best for most users</div>
+            <div class="arrow">→</div>
+            <div class="to"><small>Also now</small>Right for this client, reusable for the next</div>
+          </div>
+          <div class="shift">
+            <div class="from"><small>Product default</small>Discovery can change the plan</div>
+            <div class="arrow">→</div>
+            <div class="to"><small>Also now</small>Discovery happens before we sign — or it is a CR</div>
+          </div>
+          <div class="shift">
+            <div class="from"><small>Product default</small>Feature quality and craft</div>
+            <div class="arrow">→</div>
+            <div class="to"><small>Also now</small>Scope, budget, sign-off, and operability</div>
+          </div>
+        </div>
+        <div class="rule" style="margin-top:22px;">Non-negotiable in both models: <strong>security, tenant isolation, and a stable core.</strong> Speed never buys a fork of the company.</div>
+      </section>
+
+      <!-- 5 ENGINEERING -->
+      <section class="slide" data-title="Engineering">
+        <div class="kicker">Development in practice</div>
+        <h2>Configure the product. Don’t fork the company.</h2>
+        <div class="grid g2" style="margin-top:28px;">
+          <div class="card" style="border-top: 8px solid var(--teal);">
+            <div class="tag teal">Product muscle — keep this</div>
+            <ul class="tight">
+              <li>One codebase, modules, feature flags</li>
+              <li>Multi-tenant by default (or a clear isolation model)</li>
+              <li>Backward-compatible APIs</li>
+              <li>Definition of Done includes logs, metrics, rollback</li>
+            </ul>
+          </div>
+          <div class="card" style="border-top: 8px solid var(--coral);">
+            <div class="tag coral">Client trap — stop this</div>
+            <ul class="tight">
+              <li>Client-named branches that never merge</li>
+              <li><code style="font-size:18px;">if (client === "ACME")</code> in core flows</li>
+              <li>One-off schemas, reports, and “just this once” screens</li>
+              <li>“We’ll clean it up after go-live”</li>
+            </ul>
+          </div>
+        </div>
+        <div class="ex">
+          <div class="label">Example</div>
+          <div class="bad">
+            <h4>Wrong</h4>
+            <p>Client A wants a 5-step approval. We hardcode five steps, named after their departments.</p>
+          </div>
+          <div class="good">
+            <h4>Right</h4>
+            <p>Build a workflow engine. Client A gets a 5-step template. Client B gets 3 steps. The product gains Approvals.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 DEPARTMENTS -->
+      <section class="slide" data-title="Teams">
+        <div class="kicker">QA · Design · Content · Marketing</div>
+        <h2>Same teams. Different lens on the work.</h2>
+        <div class="grid g4" style="margin-top:28px; flex:1;">
+          <div class="card dept">
+            <div class="icon" style="background:var(--teal);">QA</div>
+            <h3>Two test packs</h3>
+            <p><strong style="color:var(--navy);">Product:</strong> platform regression, automation, exploratory.</p>
+            <p style="margin-top:10px;"><strong style="color:var(--navy);">Client:</strong> UAT scripts, tenant isolation, acceptance evidence.</p>
+            <p style="margin-top:14px;">A core search bug is everyone’s P1. A label typo on Client B’s invoice PDF is a client defect — not a product-wide hotfix by default.</p>
+          </div>
+          <div class="card dept">
+            <div class="icon" style="background:var(--violet);">UX</div>
+            <h3>Theme, don’t reinvent</h3>
+            <p><strong style="color:var(--navy);">Product:</strong> one design system, one mental model.</p>
+            <p style="margin-top:10px;"><strong style="color:var(--navy);">Client:</strong> logo, color, density, locale — via tokens.</p>
+            <p style="margin-top:14px;">A hospital wants “clinical density.” That is a density theme + information pattern — not a second application.</p>
+          </div>
+          <div class="card dept">
+            <div class="icon" style="background:var(--amber);">WR</div>
+            <h3>One story, many packs</h3>
+            <p><strong style="color:var(--navy);">Product:</strong> help center, release notes, stable narrative.</p>
+            <p style="margin-top:10px;"><strong style="color:var(--navy);">Client:</strong> SOW language, UAT guides, runbooks tied to the contract.</p>
+            <p style="margin-top:14px;">Do not rewrite the product story for every RFP. Keep a core story + industry one-pagers.</p>
+          </div>
+          <div class="card dept">
+            <div class="icon" style="background:var(--coral);">MKT</div>
+            <h3>Proof, then productize</h3>
+            <p><strong style="color:var(--navy);">Product:</strong> category, inbound, product-led motion.</p>
+            <p style="margin-top:10px;"><strong style="color:var(--navy);">Client:</strong> case studies, vertical pages, sales enablement.</p>
+            <p style="margin-top:14px;">“We built X for Client Y” becomes “we offer X for this industry” — only after it is a named capability.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 CUSTOM vs PRODUCT -->
+      <section class="slide" data-title="Customization">
+        <div class="kicker">The decision that protects the company</div>
+        <h2>Customization vs productization</h2>
+        <p class="lede" style="margin-bottom:8px;">Don’t ask “can we build it?” Ask “where should it live?”</p>
+        <div class="grid g3" style="margin-top:22px;">
+          <div class="card" style="border-top:8px solid var(--coral); min-height: 390px;">
+            <div class="tag coral">1 · Customize</div>
+            <h3 style="font-size:30px;">One client, one time</h3>
+            <p style="margin:12px 0 16px;">Unique code or process. Use only for legal, data, or true one-offs.</p>
+            <p><strong style="color:var(--navy);">Watch:</strong> snowflake clients, unmaintainable forks, support that never ends.</p>
+          </div>
+          <div class="card" style="border-top:8px solid var(--amber); min-height: 390px; outline: 3px solid var(--amber);">
+            <div class="tag amber">2 · Configure · default</div>
+            <h3 style="font-size:30px;">Same product, different settings</h3>
+            <p style="margin:12px 0 16px;">Flags, templates, roles, workflows, branding, integrations.</p>
+            <p><strong style="color:var(--navy);">This is the default answer</strong> to almost every client request.</p>
+          </div>
+          <div class="card" style="border-top:8px solid var(--teal); min-height: 390px;">
+            <div class="tag teal">3 · Productize</div>
+            <h3 style="font-size:30px;">A capability we can sell twice</h3>
+            <p style="margin:12px 0 16px;">Named, documented, tested, priced, and on the roadmap.</p>
+            <p><strong style="color:var(--navy);">This is how client work makes the product stronger.</strong></p>
+          </div>
+        </div>
+        <div class="rule">Filter: Would a second client pay for this in 6–12 months? Is it a rule/workflow, or a one-off integration? Can it be a <strong>setting, template, or module</strong> — not a fork?</div>
+      </section>
+
+      <!-- 8 FLOW -->
+      <section class="slide" data-title="From request to capability">
+        <div class="kicker">Turning client pressure into product strength</div>
+        <h2>How a client requirement becomes a capability</h2>
+        <div class="flow">
+          <div class="step"><div class="num">01</div><h3>Intake</h3><p>Sales, AM, or PM captures the ask against the contract — not a Slack promise.</p></div>
+          <div class="step"><div class="num">02</div><h3>Classify</h3><p>In 48 hours: customize, configure, productize, or out of scope.</p></div>
+          <div class="step"><div class="num">03</div><h3>Build in layer</h3><p>Overlay, config, or core. Never a client-named branch to production.</p></div>
+          <div class="step"><div class="num">04</div><h3>Name &amp; prove</h3><p>If we cannot name it without the client’s name, it is not a product yet.</p></div>
+          <div class="step"><div class="num">05</div><h3>Package</h3><p>Docs, QA pack, pricing, one-pager — then offer it to the next client.</p></div>
+        </div>
+        <div class="grid g3" style="margin-top:22px;">
+          <div class="card"><h3>ERP export for Client X</h3><p>Becomes an ERP connector framework + an X adapter. Next client buys “connectors,” not a rewrite.</p></div>
+          <div class="card"><h3>Hospital Y dashboard</h3><p>Becomes role-based dashboard templates for clinical ops — a density theme, not a new app.</p></div>
+          <div class="card"><h3>Client Z approval chain</h3><p>Becomes a configurable workflow engine. Z is tenant config. Approvals is the product.</p></div>
+        </div>
+      </section>
+
+      <!-- 9 PLAYBOOK -->
+      <section class="slide" data-title="Playbook">
+        <div class="kicker">From Monday</div>
+        <h2>What each department should actually do</h2>
+        <div class="grid g6" style="margin-top:24px;">
+          <div class="card"><div class="tag teal">Engineering</div><h3>Protect the core</h3><p>Client work ships as modules or config. Architecture review before we say yes.</p></div>
+          <div class="card"><div class="tag teal">QA</div><h3>Two packs, always</h3><p>Platform regression + client UAT. Isolation tests are non-negotiable on every tenant.</p></div>
+          <div class="card"><div class="tag teal">Design</div><h3>Extend tokens</h3><p>Brand and density through the design system. Resist one-off screens.</p></div>
+          <div class="card"><div class="tag amber">Content</div><h3>Trace the contract</h3><p>Core help stays stable. Client guides map to SOW clauses and UAT scripts.</p></div>
+          <div class="card"><div class="tag amber">Marketing</div><h3>Sell the second time</h3><p>Case study only when the capability can be offered to others. Enable sales with named modules.</p></div>
+          <div class="card"><div class="tag amber">Management</div><h3>Dual scoreboard</h3><p>Product adoption and on-time client delivery. Every SOW funds the platform tax.</p></div>
+        </div>
+        <div class="rule">Three guardrails: <strong>no hallway scope</strong> · every custom line item has an expiry or a productization path · <strong>we do not start work we cannot support</strong></div>
+      </section>
+
+      <!-- 10 CLOSE -->
+      <section class="slide dark" data-title="Close">
+        <div class="kicker">How we work now</div>
+        <h2>We are not choosing between product and SaaS.</h2>
+        <p class="lede" style="color:#c9d4e0;">We are learning to turn client pressure into product strength.</p>
+        <div class="principles">
+          <div class="plist">
+            <div class="pi"><b>01</b><span>One platform, many configurations</span></div>
+            <div class="pi"><b>02</b><span>Client success without product fragmentation</span></div>
+            <div class="pi"><b>03</b><span>Every custom ask is a product signal</span></div>
+            <div class="pi"><b>04</b><span>Contracts get change control; the product gets a roadmap</span></div>
+            <div class="pi"><b>05</b><span>Measure both: adoption and delivery</span></div>
+          </div>
+          <div class="next">
+            <h3>Next 30 days</h3>
+            <ol>
+              <li>Shared intake + classify template (customize / configure / productize)</li>
+              <li>Monthly “productize” review — last Friday</li>
+              <li>Client Definition of Done: config not fork, docs, QA pack</li>
+            </ol>
+            <p style="margin-top:22px; font-family:Fraunces,Georgia,serif; font-size:26px;">Questions — then we pick one live client request and classify it together.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="chrome" id="chrome">
+        <span>Product vs SaaS · Internal briefing</span>
+        <span id="count">1 / 10</span>
+      </div>
+      <div class="help">← → navigate · N notes · P PDF · F fullscreen</div>
+    </div>
+  </div>
+  <aside class="notes-panel" id="notes"></aside>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const bar = document.getElementById("bar");
+    const count = document.getElementById("count");
+    const frame = document.getElementById("frame");
+    const notesEl = document.getElementById("notes");
+    const chrome = document.getElementById("chrome");
+    let i = 0;
+    let notesOn = false;
+
+    const NOTES = [
+      "45s. Welcome mixed room. We are expanding, not abandoning product work. Promise: practical, not theoretical. Point to the six audiences — each will get a lens.",
+      "60s. The risk of treating both models as the same: miss dates, or fragment the product. Keep / Add / Avoid. We are adding an operating system, not a new company.",
+      "70s. Walk the table top to bottom. Pause on 'Done' and 'Saying no' — those are where hallway culture breaks client delivery. Product people need change control; delivery people need a product backbone.",
+      "60s. Four shifts. The hidden message: discovery belongs before signature. After signature, learning still happens — through CRs. Name the non-negotiables: security, isolation, stable core.",
+      "70s. Engineering example is the heart of the talk. Repeat: workflow engine vs hardcoded ACME. Ask the room: where do we already have if-client branches? That is the debt to retire.",
+      "70s. Hit one example per function. QA isolation. Design tokens. Content not rewriting the story. Marketing only productizing after the second-client test. Management hears this too.",
+      "70s. Slow down. Configure is the default. Customize is expensive and must expire or productize. Three filter questions. Invite a nod from sales and delivery before moving on.",
+      "60s. Trace one example through the five steps. Rule: cannot name it without the client name = not a product. ERP / hospital / approvals — pick the one closest to real work.",
+      "50s. This is the 'so what.' Dual scoreboard and platform tax on every SOW. Guardrails are for leadership as much as ICs. Hallway scope is the cultural enemy.",
+      "45s. Read principle 3 and 5. Next 30 days are operational, not slogans. Close by classifying one live request in the room if time remains."
+    ];
+
+    function fit() {
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      frame.style.transform = "scale(" + s + ")";
+    }
+    function show(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+      bar.style.width = ((i + 1) / slides.length * 100) + "%";
+      count.textContent = (i + 1) + " / " + slides.length;
+      frame.classList.toggle("dark-active", slides[i].classList.contains("dark"));
+      notesEl.innerHTML = "<h4>Speaker · Slide " + (i + 1) + " · " + slides[i].dataset.title + "</h4><p>" + NOTES[i] + "</p>";
+      if (location.hash !== "#" + (i + 1)) history.replaceState(null, "", "#" + (i + 1));
+    }
+    window.addEventListener("resize", fit);
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+      if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+      if (e.key === "Home") show(0);
+      if (e.key === "End") show(slides.length - 1);
+      if (e.key === "n" || e.key === "N") { notesOn = !notesOn; notesEl.classList.toggle("open", notesOn); }
+      if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+      if (e.key === "p" || e.key === "P") window.print();
+    });
+    let touchX = null;
+    window.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].screenX; });
+    window.addEventListener("touchend", (e) => {
+      if (touchX == null) return;
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (dx < -40) show(i + 1);
+      if (dx > 40) show(i - 1);
+      touchX = null;
+    });
+    fit();
+    const start = parseInt((location.hash || "#1").slice(1), 10);
+    show(Number.isFinite(start) && start >= 1 ? start - 1 : 0);
+    window.addEventListener("hashchange", () => {
+      const n = parseInt((location.hash || "#1").slice(1), 10);
+      if (Number.isFinite(n)) show(n - 1);
+    });
+  </script>
+</body>
+</html>
